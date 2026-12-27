@@ -1,60 +1,31 @@
 {
-
-  "name": "SAVX-store-root",
-
-  "version": "1.0.0",
-
-  "description": "Root configuration for deployment",
-
+  "name": "savx-store-monorepo",
+  "version": "1.1.0",
+  "description": "SAVX Store separated frontend and backend",
   "scripts": {
-
     "start": "node backend/server.js",
-
-    "build": "echo 'No build step required'",
-
+    "start:backend": "node backend/server.js",
+    "start:frontend": "npx --yes serve frontend -l 8080",
+    "build": "echo \"Static frontend requires no build step\"",
     "test": "node --test test"
-
   },
-
   "engines": {
-
     "node": ">=18.0.0"
-
   },
-
   "dependencies": {
-
     "axios": "^1.15.0",
-
     "bcrypt": "^6.0.0",
-
-    "body-parser": "^2.2.2",
-
     "cors": "^2.8.6",
-
     "dotenv": "^17.4.1",
-
     "express": "^4.22.1",
-
     "google-auth-library": "^10.6.2",
-
     "jsonwebtoken": "^9.0.3",
-
     "mysql2": "^3.22.0",
-
     "nodemailer": "^7.0.13",
-
-    "resend": "^3.5.0",
-
+    "resend": "^4.0.0",
     "sqlite3": "^6.0.1"
-
   },
-
   "overrides": {
-
     "tar": "^7.5.22"
-
   }
-
 }
-

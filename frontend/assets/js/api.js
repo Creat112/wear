@@ -1,5 +1,16 @@
-// Shared API client with short-lived access-token handling.
-const API_BASE = '/api';
+// Shared API client with short-lived access-token handling and cross-host support.
+const getConfig = () => window.SAVX_CONFIG || {};
+export const API_ORIGIN = (getConfig().API_ORIGIN || '').replace(/\/+$/, '');
+export const API_BASE = `${API_ORIGIN}/api`;
+export const ASSET_ORIGIN = (getConfig().ASSET_ORIGIN || API_ORIGIN || '').replace(/\/+$/, '');
+
+export const resolveAssetUrl = (path) => {
+    if (!path) return '';
+    if (/^(https?:|data:|blob:)/i.test(path)) return path;
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+    return ASSET_ORIGIN ? `${ASSET_ORIGIN}${normalized}` : normalized.slice(1);
+};
+
 const ACCESS_TOKEN_KEY = 'accessToken';
 let refreshPromise = null;
 
@@ -33,7 +44,7 @@ export const refreshAccessToken = async () => {
         try {
             const response = await fetch(`${API_BASE}/auth/refresh`, {
                 method: 'POST',
-                credentials: 'same-origin'
+                credentials: 'include'
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok || !result.accessToken) {
@@ -63,7 +74,7 @@ const request = async (endpoint, { method = 'GET', data, retry = true, signal, h
     const response = await fetch(`${API_BASE}${endpoint}`, {
         method,
         headers,
-        credentials: 'same-origin',
+        credentials: 'include',
         body: data === undefined ? undefined : JSON.stringify(data),
         signal
     });

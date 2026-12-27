@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - SAVX</title>
-    <meta name="description" content="Sign in to your SAVX account to manage orders, track shipments, and shop the latest fashion collection from Egypt.">
+    <title>Sign Up - SAVX</title>
+    <meta name="description" content="Create a free SAVX account to shop premium Egyptian fashion, track your orders, and enjoy a seamless checkout experience.">
     <meta name="robots" content="noindex, nofollow">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
@@ -23,7 +23,7 @@
                 <li><a href="index.html">Home</a></li>
                 <li><a href="products.html">Shop</a></li>
                 <li><a href="login.html">Login</a></li>
-                <li><a href="track-order.html">Track Order</a></li> 
+                <li><a href="track-order.html">Track Order</a></li>
                 <li>
                     <a href="cart.html" class="cart-link">
                         <i class="ri-shopping-cart-line"></i>
@@ -36,44 +36,49 @@
 
     <div class="auth-container">
         <div class="auth-header">
-            <h1>Welcome Back</h1>
-            <p>Sign in to your account to continue</p>
+            <h1>Create Account</h1>
+            <p>Fill in your details to get started</p>
         </div>
 
-        <form id="login-form">
+        <form id="signup-form">
             <div class="form-group">
-                <label for="email">Email Address</label>
-                <input type="email" id="email" class="form-control" required>
+                <label for="fullname">Full Name</label>
+                <input type="text" id="fullname" class="form-control" required>
+                <div class="error-message" id="name-error">Please enter your full name</div>
+            </div>
+
+            <div class="form-group">
+                <label for="signup-email">Email Address</label>
+                <input type="email" id="signup-email" class="form-control" required>
                 <div class="error-message" id="email-error">Please enter a valid email address</div>
             </div>
 
             <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" class="form-control" required minlength="6">
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" class="form-control" required minlength="6">
                 <div class="error-message" id="password-error">Password must be at least 6 characters</div>
             </div>
 
-            <div class="form-group" style="display: flex; justify-content: space-between; align-items: center;">
-                <label class="checkbox-container">
-                    <input type="checkbox" id="remember-me">
-                    <span class="checkmark"></span>
-                    Remember me
-                </label>
-                <a href="forgot-password.html" style="font-size: 0.9rem;">Forgot password?</a>
+            <div class="form-group">
+                <label for="confirm-password">Confirm Password</label>
+                <input type="password" id="confirm-password" class="form-control" required>
+                <div class="error-message" id="confirm-password-error">Passwords do not match</div>
             </div>
-
-            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+            <button type="submit" class="btn btn-primary btn-block">Create Account</button>
         </form>
 
 
         <div class="auth-footer">
-            Don't have an account? <a href="signup.html">Sign up</a>
+            Already have an account? <a href="login.html">Sign in</a>
         </div>
     </div>
     <div id="footer-placeholder"></div>
+    <script src="config.js"></script>
     <script src="assets/js/footer.js"></script>
 
+    <script src="config.js"></script>
     <script type="module" src="assets/js/app.js"></script>
+    <script src="config.js"></script>
     <script type="module" src="assets/js/auth.js"></script>
 </body>
 

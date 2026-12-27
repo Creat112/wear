@@ -1,27 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Products - SAVX</title>
-    <meta name="description" content="Browse all SAVX products — compression wear, sweat pants, zipper jackets, and full sets. Filter by category, color, and price. Fast delivery across Egypt.">
+    <title>Product Details - SAVX</title>
+    <meta name="description" content="View full details, available colors, and pricing for this SAVX product. Add to cart and get fast delivery across Egypt.">
     <meta name="robots" content="index, follow">
     <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/products.css">
+    <link rel="stylesheet" href="assets/css/product-detail.css">
 </head>
+
 <body>
     <nav>
         <div class="container nav-container">
             <a href="index.html" class="logo">SAVX</a>
             <button class="mobile-menu-btn" id="menu-btn">
-    <i class="ri-menu-line"></i>
-</button>
-           
-            
+                <i class="ri-menu-line"></i>
+            </button>
+
             <ul class="nav-links" id="nav-links">
                 <li><a href="index.html">Home</a></li>
-                <li><a href="products.html" >Shop</a></li>
+                <li><a href="products.html">Shop</a></li>
                 <li><a href="login.html">Login</a></li>
                 <li><a href="track-order.html">Track Order</a></li>
                 <li>
@@ -34,44 +36,20 @@
         </div>
     </nav>
 
-    <main class="container">
-        <h1>Our Collection</h1>
-        <div class="filters">
-            <div class="search-filter">
-                <input type="text" id="search-input" placeholder="Search products..." class="search-input">
-                <button class="search-btn" id="search-btn">
-                    <i class="ri-search-line"></i>
-                </button>
-            </div>
-            <select id="category-filter">
-                <option value="">All Categories</option>
-                <!-- Categories populated dynamically from products -->
-            </select>
-            <select id="color-filter">
-                <option value="">All Colors</option>
-                <!-- Colors will be populated dynamically -->
-            </select>
-            <select id="sort-by">
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="name-asc">Name: A to Z</option>
-                <option value="name-desc">Name: Z to A</option>
-            </select>
+    <main class="container product-detail-container">
+        <div id="product-detail-content">
+            <div class="loading">Loading product...</div>
         </div>
-        <div class="products-grid" id="products-grid">
-            <!-- Products will be loaded here by JavaScript -->
-        </div>
-        <nav class="products-pagination" id="products-pagination" aria-label="Products pagination"></nav>
     </main>
     <div id="footer-placeholder"></div>
+    <script src="config.js"></script>
     <script src="assets/js/footer.js"></script>
-
-    <script type="module" src="assets/js/app.js"></script>
+<script src="config.js"></script>
+    <script type="module" src="assets/js/product-detail.js"></script>
+    <script src="config.js"></script>
     <script>
         // Share function for global access
-        function shareProduct(productId, productName) {
-            event.stopPropagation();
-            
+        function shareProductDetail(productId, productName) {
             const productUrl = `${window.location.origin}/product-detail.html?id=${productId}`;
             const shareText = `Check out this ${productName} from SAVX Store!`;
             
@@ -120,4 +98,5 @@
         }
     </script>
 </body>
+
 </html>

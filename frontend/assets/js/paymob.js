@@ -5,8 +5,15 @@
 
 class PaymobPayment {
     constructor() {
-        this.apiBaseUrl = window.location.origin + '/api/payment';
+        const apiOrigin = (window.SAVX_CONFIG?.API_ORIGIN || '').replace(/\/+$/, '');
+        this.apiOrigin = apiOrigin || window.location.origin;
+        this.apiBaseUrl = `${this.apiOrigin}/api/payment`;
         this.isProcessing = false;
+    }
+
+    getAuthHeaders() {
+        const token = sessionStorage.getItem('accessToken');
+        return token ? { Authorization: `Bearer ${token}` } : {};
     }
 
     /**
@@ -26,7 +33,9 @@ class PaymobPayment {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    ...this.getAuthHeaders(),
                 },
+                credentials: 'include',
                 body: JSON.stringify(orderData),
             });
 
@@ -82,7 +91,7 @@ class PaymobPayment {
 
             // Listen for messages from popup
             const messageHandler = (event) => {
-                if (event.origin !== window.location.origin) return;
+                if (event.origin !== window.location.origin && event.origin !== this.apiOrigin) return;
 
                 if (event.data.type === 'PAYMENT_RESULT') {
                     clearInterval(checkClosed);
@@ -103,7 +112,12 @@ class PaymobPayment {
      */
     async checkPaymentStatus(orderId) {
         try {
-            const response = await fetch(`${this.apiBaseUrl}/paymob/status/${orderId}`);
+            const response = await fetch(`${this.apiBaseUrl}/paymob/status/${orderId}`, {
+                headers: {
+                    ...this.getAuthHeaders(),
+                },
+                credentials: 'include',
+            });
             const data = await response.json();
 
             if (!response.ok) {

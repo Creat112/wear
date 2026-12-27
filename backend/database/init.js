@@ -42,7 +42,11 @@ const initMySQL = async () => {
     };
 
     const possibleCaPaths = [
+        path.join(__dirname, '../ca.pem'),
         path.join(__dirname, '../../ca.pem'),
+        ...fs.readdirSync(path.join(__dirname, '..'))
+            .filter(f => f.endsWith('.pem'))
+            .map(f => path.join(__dirname, '..', f)),
         ...fs.readdirSync(path.join(__dirname, '../../'))
             .filter(f => f.endsWith('.pem'))
             .map(f => path.join(__dirname, '../../', f))

@@ -101,12 +101,20 @@ function getRefreshTokenFromRequest(req) {
     return parseCookies(req)[REFRESH_COOKIE_NAME] || null;
 }
 
+function getRefreshCookieFlags(req) {
+    const isHttps = req.secure || req.get('x-forwarded-proto') === 'https' || process.env.NODE_ENV === 'production';
+    const hasCrossOriginFrontend = Boolean(process.env.CORS_ORIGIN || process.env.FRONTEND_URL);
+    const sameSite = process.env.COOKIE_SAMESITE || (isHttps && hasCrossOriginFrontend ? 'None' : 'Lax');
+    const secure = isHttps || sameSite.toLowerCase() === 'none';
+    return { sameSite, secure };
+}
+
 function setRefreshCookie(req, res, token, { persistent = true } = {}) {
-    const secure = req.secure || process.env.NODE_ENV === 'production';
+    const { sameSite, secure } = getRefreshCookieFlags(req);
     const attributes = [
         `${REFRESH_COOKIE_NAME}=${encodeURIComponent(token)}`,
         'HttpOnly',
-        'SameSite=Lax',
+        `SameSite=${sameSite}`,
         'Path=/api/auth'
     ];
     if (persistent) attributes.push(`Max-Age=${REFRESH_TOKEN_DAYS * 24 * 60 * 60}`);
@@ -115,11 +123,11 @@ function setRefreshCookie(req, res, token, { persistent = true } = {}) {
 }
 
 function clearRefreshCookie(req, res) {
-    const secure = req.secure || process.env.NODE_ENV === 'production';
+    const { sameSite, secure } = getRefreshCookieFlags(req);
     const attributes = [
         `${REFRESH_COOKIE_NAME}=`,
         'HttpOnly',
-        'SameSite=Lax',
+        `SameSite=${sameSite}`,
         'Path=/api/auth',
         'Max-Age=0'
     ];

@@ -65,9 +65,9 @@ router.post('/validate', authenticateJWT, async (req, res) => {
 
 // Create a new discount code
 router.post('/', authenticateJWT, requireAdmin, async (req, res) => {
-    let { code, discount_type, percentage, fixed_amount } = req.body;
+    let { code, discount_type, percentage, fixed_amount } = req.body || {};
     
-    code = code.trim().toUpperCase();
+    code = String(code || '').trim().toUpperCase();
     discount_type = discount_type || 'percentage';
 
     // Validation

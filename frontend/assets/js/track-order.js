@@ -1,5 +1,5 @@
 // Track Order JavaScript
-import { api } from './api.js';
+import { API_BASE, resolveAssetUrl } from './api.js';
 
 class OrderTracker {
     constructor() {
@@ -41,7 +41,10 @@ class OrderTracker {
             // Call real API endpoint
             const controller = new AbortController();
             timeoutId = setTimeout(() => controller.abort(), 10000);
-            const response = await fetch(`/api/orders/track/${orderId}`, { signal: controller.signal });
+            const response = await fetch(`${API_BASE}/orders/track/${encodeURIComponent(orderId)}`, {
+                signal: controller.signal,
+                credentials: 'include'
+            });
             
             // Check if response is HTML (error page) instead of JSON
             const contentType = response.headers.get('content-type');
@@ -136,7 +139,7 @@ class OrderTracker {
                 <h3>Order Items</h3>
                 ${order.items.map(item => `
                     <div class="order-item">
-                        <img src="${item.image ? (item.image.startsWith('http') || item.image.startsWith('/') ? item.image : '/' + item.image) : 'assets/images/placeholder.jpg'}" alt="${item.name}" onerror="this.src='assets/images/placeholder.jpg'">
+                        <img src="${item.image ? resolveAssetUrl(item.image) : 'assets/images/placeholder.jpg'}" alt="${item.name}" onerror="this.src='assets/images/placeholder.jpg'">
                         <div class="order-item-details">
                             <div class="order-item-name">${item.name}</div>
                             <div class="order-item-variant">${item.colorName ? `Color: ${item.colorName}` : ''} | Quantity: ${item.quantity}</div>

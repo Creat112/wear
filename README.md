@@ -22,37 +22,42 @@ A modern e-commerce platform for fashion retail with complete payment integratio
 - MySQL 8.0+
 - npm or yarn
 
-### Installation
+### Installation & Local Development (Separated Frontend & Backend)
 
-1. **Clone the repository**
+1. **Install backend dependencies**
 ```bash
-git clone https://github.com/Creat112/fashion-store.git
-cd fashion-store
-```
-
-2. **Install dependencies**
-```bash
+cd backend
 npm install
-cd backend && npm install
-```
-
-3. **Configure environment**
-```bash
 cp .env.example .env
-# Edit .env with your credentials
+# Edit .env with your JWT_SECRET, database, payment, and email credentials
 ```
 
-4. **Setup database**
+2. **Start the backend API** (default: `http://localhost:3000`)
 ```bash
-mysql -u root -p < scripts/setup-production-db.sql
-```
-
-5. **Start development server**
-```bash
+cd backend
 npm start
 ```
 
-Visit http://localhost:3000 to access the store.
+3. **Start the frontend on a separate host/port** (default: `http://localhost:8080`)
+```bash
+cd frontend
+npm start
+```
+
+`frontend/config.js` automatically points to `http://localhost:3000` when served from another local port.
+
+## Hosting Backend and Frontend Separately
+
+### Backend (`backend/`)
+Deploy `backend/` to any Node.js host (Render, Railway, Fly.io, VPS, Docker, or Vercel):
+- Start command: `npm start` (`node server.js`)
+- Set `NODE_ENV=production`, `JWT_SECRET` (32+ chars), and `CORS_ORIGIN=https://your-frontend-domain.com` (comma-separated if multiple).
+- Cross-origin refresh cookies automatically use `SameSite=None; Secure` when `CORS_ORIGIN` or `FRONTEND_URL` is configured over HTTPS.
+- Health checks: `GET /api/health`, `GET /api/health/ready`, `GET /api/health/live`.
+
+### Frontend (`frontend/`)
+Deploy `frontend/` to any static host (Vercel, Netlify, Cloudflare Pages, GitHub Pages, or Nginx):
+- Set `API_ORIGIN` in `frontend/config.js` (or add `<meta name="savx-api-origin" content="https://api.yourdomain.com">`) to point to your deployed backend URL.
 
 ## Environment Configuration
 

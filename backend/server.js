@@ -1,22 +1,64 @@
 require('dotenv').config();
 const express = require('express');
-const bodyParser = require('body-parser');
 const cors = require('cors');
+const fs = require('fs');
 const path = require('path');
 const { initDB } = require('./database/init');
 
 const PORT = process.env.PORT || 3000;
 
+const parseAllowedOrigins = () => {
+    const raw = [process.env.CORS_ORIGIN, process.env.FRONTEND_URL]
+        .filter(Boolean)
+        .join(',');
+    return raw
+        .split(',')
+        .map(origin => origin.trim().replace(/\/+$/, ''))
+        .filter(Boolean);
+};
+
 const createApp = () => {
     const app = express();
+    const allowedOrigins = parseAllowedOrigins();
 
-    app.use(cors());
     app.set('trust proxy', 1);
-    app.use(bodyParser.json({ limit: '50mb' }));
-    app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
 
     app.use((req, res, next) => {
-        console.log(`${req.method} ${req.url}`);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('X-Frame-Options', 'DENY');
+        res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        next();
+    });
+
+    app.use(cors({
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            const normalized = origin.replace(/\/+$/, '');
+            if (allowedOrigins.includes(normalized)) {
+                return callback(null, true);
+            }
+            if (
+                allowedOrigins.length === 0 &&
+                process.env.NODE_ENV !== 'production' &&
+                /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)
+            ) {
+                return callback(null, true);
+            }
+            if (allowedOrigins.length === 0 && process.env.NODE_ENV !== 'production') {
+                return callback(null, true);
+            }
+            return callback(new Error('Origin not allowed by CORS'));
+        },
+        credentials: true
+    }));
+
+    app.use(express.json({ limit: '50mb' }));
+    app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+    app.use((req, res, next) => {
+        if (process.env.NODE_ENV !== 'test') {
+            console.log(`${req.method} ${req.url}`);
+        }
         next();
     });
 
@@ -28,30 +70,44 @@ const createApp = () => {
     const businessRulesRoutes = require('./routes/business-rules');
     const healthRoutes = require('./routes/health');
 
-    console.log('Registering API routes...');
-
     app.use('/api/auth', authRoutes);
     app.use('/api/products', productRoutes);
     app.use('/api/cart', cartRoutes);
     app.use('/api/orders', require('./routes/orders'));
-    console.log('Phone search route loading...');
     app.use('/api/orders', require('./routes/order-phone'));
-    console.log('Phone search route loaded');
     app.use('/api/payment', paymentRoutes);
     app.use('/api/discounts', discountRoutes);
     app.use('/api/business-rules', businessRulesRoutes);
     app.use('/api/health', healthRoutes);
 
-    console.log('API routes registered');
+    const backendProductsDir = path.join(__dirname, 'products');
+    const legacyProductsDir = path.join(__dirname, '../products');
+    const productsDir = fs.existsSync(backendProductsDir) ? backendProductsDir : legacyProductsDir;
+    if (fs.existsSync(productsDir)) {
+        app.use('/products', express.static(productsDir));
+    }
 
-    app.use(express.static(path.join(__dirname, '../docs')));
-    app.use('/products', express.static(path.join(__dirname, '../products')));
-
-    app.get('*', (req, res) => {
-        if (req.path.startsWith('/api/')) {
-            return res.status(404).json({ error: 'API endpoint not found' });
+    if (process.env.SERVE_FRONTEND === 'true') {
+        const frontendDir = path.join(__dirname, '../frontend');
+        if (fs.existsSync(frontendDir)) {
+            app.use(express.static(frontendDir));
+            app.get('*', (req, res, next) => {
+                if (req.path.startsWith('/api/')) return next();
+                res.sendFile(path.join(frontendDir, 'index.html'));
+            });
         }
-        res.sendFile(path.join(__dirname, '../docs/index.html'));
+    }
+
+    app.get('/', (req, res) => {
+        res.json({
+            service: 'SAVX Store API',
+            status: 'running',
+            health: '/api/health'
+        });
+    });
+
+    app.use((req, res) => {
+        res.status(404).json({ error: 'Endpoint not found' });
     });
 
     return app;

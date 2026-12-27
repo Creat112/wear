@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getDB } = require('../database/init');
+const { getDB, getDBEngine } = require('../database/init');
 
 /**
  * GET /api/health
@@ -132,12 +132,10 @@ router.get('/ready', async (req, res) => {
         await db.execute('SELECT 1 as test');
 
         // Check critical environment variables
-        const criticalVars = [
-            'PAYMOB_API_KEY',
-            'PAYMOB_INTEGRATION_ID',
-            'DB_HOST',
-            'DB_USER'
-        ];
+        const criticalVars = ['JWT_SECRET'];
+        if (getDBEngine() === 'mysql') {
+            criticalVars.push('DB_HOST', 'DB_USER');
+        }
 
         const missingVars = criticalVars.filter(varName => !process.env[varName]);
         

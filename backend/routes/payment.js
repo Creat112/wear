@@ -112,10 +112,12 @@ router.post('/paymob/create', authenticateJWT, async (req, res) => {
     }
 });
 
-router.post('/paymob/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+router.post('/paymob/webhook', async (req, res) => {
     try {
-        const webhookData = JSON.parse(req.body);
-        const { hmac, obj, type } = webhookData;
+        const webhookData = (typeof req.body === 'string' || Buffer.isBuffer(req.body))
+            ? JSON.parse(req.body.toString('utf8'))
+            : req.body;
+        const { hmac, obj, type } = webhookData || {};
 
         if (!verifyWebhookSignature(obj, hmac)) {
             return res.status(400).json({ error: 'Invalid signature' });

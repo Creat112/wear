@@ -133,10 +133,10 @@ router.get('/mine', authenticateJWT, async (req, res) => {
 router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
     const {
         customer: customerInput = {},
-        shipping,
+        shipping = {},
         items,
         total,
-        orderNumber,
+        orderNumber: rawOrderNumber,
         date,
         paymentMethod = 'cash',
         discountCode = null,
@@ -146,6 +146,9 @@ router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
     if (!items || items.length === 0) {
         return res.status(400).json({ error: 'No items in order' });
     }
+
+    const orderNumber = String(rawOrderNumber || '').trim()
+        || `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
     const pool = getDB();
     const [userRows] = await pool.execute('SELECT id, name, email FROM users WHERE id = ?', [req.user.id]);
@@ -189,7 +192,8 @@ router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
         let stockErrors = [];
         for (let i = 0; i < items.length; i++) {
             const item = items[i];
-            const colorId = item.colorId;
+            const colorId = item.colorId ?? null;
+            const sizeId = item.sizeId ?? null;
             const productId = item.productId;
             const qty = Number(item.quantity) || 0;
             const itemName = item.name || item.productName || `Item ${i + 1}`;
@@ -204,8 +208,18 @@ router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
                 } else if (colorRow.stock < qty) {
                     stockErrors.push(`Insufficient stock for ${itemName}. Available: ${colorRow.stock}, Requested: ${qty}`);
                 }
+            } else if (sizeId) {
+                // Check size variant stock
+                const [sizeRows] = await connection.execute("SELECT stock FROM product_sizes WHERE id = ?", [sizeId]);
+                const sizeRow = sizeRows[0];
+
+                if (!sizeRow) {
+                    stockErrors.push(`Size variant not found for ${itemName}`);
+                } else if (sizeRow.stock < qty) {
+                    stockErrors.push(`Insufficient stock for ${itemName}. Available: ${sizeRow.stock}, Requested: ${qty}`);
+                }
             } else if (productId) {
-                // Check product-level stock (for products without color variants)
+                // Check product-level stock (for products without variants)
                 const [productRows] = await connection.execute("SELECT stock FROM products WHERE id = ?", [productId]);
                 const productRow = productRows[0];
 
@@ -248,9 +262,9 @@ router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
             INSERT INTO orders (orderNumber, userId, checkoutRequestId, total, discount_code, discount_amount, status, date, customerName, customerEmail, customerPhone, shippingAddress, shippingCity, shippingGov, notes, payment_method)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
-            orderNumber, userId, checkoutRequestId, total, discountCode, discountAmount, 'pending', mysqlDate,
-            customer.fullName, customer.email, customer.phone, 
-            shipping.address, shipping.city, shipping.governorate, shipping.notes, paymentMethod
+            orderNumber, userId, checkoutRequestId, total, discountCode ?? null, discountAmount ?? 0, 'pending', mysqlDate,
+            customer.fullName, customer.email, customer.phone ?? null, 
+            shipping.address ?? null, shipping.city ?? null, shipping.governorate ?? null, shipping.notes ?? null, paymentMethod
         ]);
 
         const orderId = result.insertId;
@@ -260,9 +274,9 @@ router.post('/', authenticateJWT, limitOrderSubmissions, async (req, res) => {
             const qty = Number(item.quantity) || 0;
             const price = Number(item.price || item.colorPrice || item.sizePrice) || 0;
             const name = item.name || item.productName || 'Unknown Product';
-            const colorId = item.colorId;
+            const colorId = item.colorId ?? null;
             const colorName = item.colorName || '';
-            const sizeId = item.sizeId;
+            const sizeId = item.sizeId ?? null;
             const sizeName = item.sizeName || '';
 
             await connection.execute(

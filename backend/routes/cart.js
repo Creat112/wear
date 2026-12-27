@@ -77,10 +77,13 @@ router.post('/', async (req, res) => {
 
             const requestedQty = quantity || 1;
 
-            // Check if item exists with same color and size
+            // Check if item exists with same color and size (null-safe for both MySQL and SQLite)
             const [cartRows] = await pool.execute(
-                "SELECT * FROM cart WHERE userId = ? AND productId = ? AND (colorId = ? OR colorId IS NULL) AND (sizeId = ? OR sizeId IS NULL)", 
-                [userId, productId, colorId || null, sizeId || null]
+                `SELECT * FROM cart
+                 WHERE userId = ? AND productId = ?
+                   AND (colorId = ? OR (colorId IS NULL AND ? IS NULL))
+                   AND (sizeId = ? OR (sizeId IS NULL AND ? IS NULL))`,
+                [userId, productId, colorId || null, colorId || null, sizeId || null, sizeId || null]
             );
             const row = cartRows[0];
 
@@ -109,16 +112,37 @@ router.post('/', async (req, res) => {
             }
         } else {
             const requestedQty = quantity || 1;
-            const [cartRows] = await pool.execute("SELECT * FROM cart WHERE userId = ? AND productId = ? AND colorId IS NULL", [userId, productId]);
+            const [productRows] = await pool.execute("SELECT stock FROM products WHERE id = ?", [productId]);
+            if (productRows.length === 0) {
+                return res.status(404).json({ error: 'Product not found' });
+            }
+            const productStock = productRows[0].stock;
+
+            const [cartRows] = await pool.execute(
+                "SELECT * FROM cart WHERE userId = ? AND productId = ? AND colorId IS NULL AND sizeId IS NULL",
+                [userId, productId]
+            );
             const row = cartRows[0];
 
             if (row) {
                 const newQty = row.quantity + requestedQty;
+                if (productStock !== null && newQty > productStock) {
+                    return res.status(400).json({
+                        error: `Insufficient stock. Only ${productStock} available.`,
+                        availableStock: productStock
+                    });
+                }
                 await pool.execute("UPDATE cart SET quantity = ? WHERE id = ?", [newQty, row.id]);
                 res.json({ success: true, message: 'Cart updated' });
             } else {
+                if (productStock !== null && requestedQty > productStock) {
+                    return res.status(400).json({
+                        error: `Insufficient stock. Only ${productStock} available.`,
+                        availableStock: productStock
+                    });
+                }
                 await pool.execute(
-                    "INSERT INTO cart (userId, productId, quantity, colorId, addedAt) VALUES (?, ?, ?, NULL, ?)",
+                    "INSERT INTO cart (userId, productId, quantity, colorId, sizeId, addedAt) VALUES (?, ?, ?, NULL, NULL, ?)",
                     [userId, productId, requestedQty, addedAt]
                 );
                 res.json({ success: true, message: 'Item added to cart' });
@@ -142,9 +166,11 @@ router.put('/:id', async (req, res) => {
 
     try {
         const [cartRows] = await pool.execute(`
-            SELECT c.*, pc.stock 
+            SELECT c.*, pc.stock AS colorStock, ps.stock AS sizeStock, p.stock AS productStock
             FROM cart c 
+            JOIN products p ON c.productId = p.id
             LEFT JOIN product_colors pc ON c.colorId = pc.id 
+            LEFT JOIN product_sizes ps ON c.sizeId = ps.id
             WHERE c.id = ? AND c.userId = ?
         `, [id, req.user.id]);
         
@@ -154,10 +180,14 @@ router.put('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Cart item not found' });
         }
 
-        if (cartItem.stock !== null && quantity > cartItem.stock) {
+        const availableStock = cartItem.colorId
+            ? cartItem.colorStock
+            : (cartItem.sizeId ? cartItem.sizeStock : cartItem.productStock);
+
+        if (availableStock !== null && availableStock !== undefined && quantity > availableStock) {
             return res.status(400).json({
-                error: `Insufficient stock. Only ${cartItem.stock} available.`,
-                availableStock: cartItem.stock
+                error: `Insufficient stock. Only ${availableStock} available.`,
+                availableStock
             });
         }
 

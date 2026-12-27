@@ -76,7 +76,7 @@ async function sendSendgridEmail(to, subject, htmlContent, textContent) {
  * Send email using SMTP (Nodemailer)
  */
 async function sendSMTPEmail(to, subject, htmlContent, textContent) {
-    const transporter = nodemailer.createTransporter(EMAIL_CONFIG.smtp);
+    const transporter = nodemailer.createTransport(EMAIL_CONFIG.smtp);
     
     const mailOptions = {
         from: `"${EMAIL_CONFIG.sendgrid.fromName}" <${EMAIL_CONFIG.smtp.auth.user}>`,

@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { api, resolveAssetUrl } from './api.js';
 
 const SHIPPING_FEE = 90;
 let selectedLocation = null;
@@ -268,7 +268,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const issue = stockIssues[0]; // Show first issue
         const imageUrl = issue.image || issue.productImage || 'products/Set/Sets Savax Black.jpeg';
-        const imagePath = imageUrl.startsWith('http') || imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl;
+        const imagePath = resolveAssetUrl(imageUrl);
+        const fallbackImage = resolveAssetUrl('products/Set/Sets Savax Black.jpeg');
 
         modal.innerHTML = `
             <div style="
@@ -288,7 +289,7 @@ window.addEventListener("DOMContentLoaded", () => {
                     <div style="display: flex; gap: 16px; margin-bottom: 20px;">
                         <img src="${imagePath}" 
                              style="width: 80px; height: 80px; object-fit: cover; border-radius: 8px;"
-                             onerror="this.src='/products/Set/Sets Savax Black.jpeg'">
+                             onerror="this.src='${fallbackImage}'">
                         <div>
                             <div style="font-weight: 600; font-size: 16px; margin-bottom: 4px;">
                                 ${issue.name || issue.productName}
@@ -425,7 +426,8 @@ window.addEventListener("DOMContentLoaded", () => {
         `;
 
         const imageUrl = item.image || item.productImage || 'products/Set/Sets Savax Black.jpeg';
-        const imagePath = imageUrl.startsWith('http') || imageUrl.startsWith('/') ? imageUrl : '/' + imageUrl;
+        const imagePath = resolveAssetUrl(imageUrl);
+        const fallbackImage = resolveAssetUrl('products/Set/Sets Savax Black.jpeg');
 
         let colorsHtml = item.availableColors.map(color => `
             <div class="color-option" data-id="${color.id}" data-name="${color.colorName}" data-price="${color.price}" style="
@@ -469,7 +471,7 @@ window.addEventListener("DOMContentLoaded", () => {
                     <div style="display: flex; gap: 16px; margin-bottom: 24px; padding: 12px; background: #f9fafb; border-radius: 12px;">
                         <img src="${imagePath}" 
                              style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"
-                             onerror="this.src='/products/Set/Sets Savax Black.jpeg'">
+                             onerror="this.src='${fallbackImage}'">
                         <div>
                             <div style="font-weight: 600; font-size: 15px; color: #374151;">
                                 ${item.name || item.productName}
