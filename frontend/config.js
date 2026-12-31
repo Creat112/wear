@@ -17,7 +17,8 @@
             ? 'http://localhost:3000'
             : '';
 
-    var apiOrigin = (existing.API_ORIGIN || metaApiOrigin || defaultLocalOrigin || '').replace(/\/+$/, '');
+    var productionOrigin = isLocalHost ? '' : 'https://wear-production.up.railway.app';
+    var apiOrigin = (existing.API_ORIGIN || metaApiOrigin || defaultLocalOrigin || productionOrigin).replace(/\/+$/, '');
     var assetOrigin = (existing.ASSET_ORIGIN || apiOrigin || '').replace(/\/+$/, '');
 
     window.SAVX_CONFIG = {
