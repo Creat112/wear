@@ -9,17 +9,24 @@ let dbEngine = 'none';
 
 const initDB = async () => {
     const hasRemoteConfig = process.env.DB_HOST && process.env.DB_USER && process.env.DB_PASSWORD && process.env.DB_NAME;
+    const isProduction = process.env.NODE_ENV === 'production';
 
     if (hasRemoteConfig) {
         try {
             await initMySQL();
             return;
         } catch (err) {
+            if (isProduction) {
+                throw new Error(`MySQL initialization failed in production: ${err.message}`);
+            }
             console.warn(`Remote database unavailable: ${err.message}`);
-            console.warn('Using local SQLite database for this Replit workspace.');
+            console.warn('Using local SQLite database for local development.');
         }
     } else {
-        console.warn('Remote database credentials are incomplete. Using local SQLite database for this Replit workspace.');
+        if (isProduction) {
+            throw new Error('MySQL configuration (DB_HOST, DB_USER, DB_PASSWORD, DB_NAME) is required in production.');
+        }
+        console.warn('Remote database credentials are incomplete. Using local SQLite database for local development.');
     }
 
     await initSQLite();
@@ -41,22 +48,16 @@ const initMySQL = async () => {
         port: process.env.DB_PORT || 3306
     };
 
-    const possibleCaPaths = [
-        path.join(__dirname, '../ca.pem'),
-        path.join(__dirname, '../../ca.pem'),
-        ...fs.readdirSync(path.join(__dirname, '..'))
-            .filter(f => f.endsWith('.pem'))
-            .map(f => path.join(__dirname, '..', f)),
-        ...fs.readdirSync(path.join(__dirname, '../../'))
-            .filter(f => f.endsWith('.pem'))
-            .map(f => path.join(__dirname, '../../', f))
-    ];
-    const caPath = possibleCaPaths.find(p => fs.existsSync(p));
-    if (caPath) {
-        console.log(`Using SSL certificate: ${path.basename(caPath)}`);
-        dbConfig.ssl = {
-            ca: fs.readFileSync(caPath)
+    if (process.env.DB_SSL === 'true') {
+        const sslConfig = {
+            rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false'
         };
+        if (process.env.DB_SSL_CA) {
+            sslConfig.ca = process.env.DB_SSL_CA.replace(/\\n/g, '\n');
+        } else if (process.env.DB_SSL_CA_PATH && fs.existsSync(process.env.DB_SSL_CA_PATH)) {
+            sslConfig.ca = fs.readFileSync(process.env.DB_SSL_CA_PATH, 'utf8');
+        }
+        dbConfig.ssl = sslConfig;
     }
 
     console.log('Testing MySQL connection...');
@@ -566,6 +567,9 @@ const createTables = async () => {
         await seedProductColors();
     } catch (err) {
         console.error('Error creating tables:', err.message);
+        if (process.env.NODE_ENV === 'production') {
+            throw err;
+        }
     }
 };
 
